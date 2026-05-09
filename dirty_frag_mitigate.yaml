@@ -1,0 +1,27 @@
+---
+- name: Deactivate vulnerable kernel modules and clear caches to mitigate dirty frag vulnerability.
+  hosts: all
+  become: yes 
+  tasks:
+
+    - name: Create a modprobe configuration to prevent vulnerable modules from loading on boot
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/dirtyfrag.conf
+        content: |
+          install esp4 /bin/false
+          install esp6 /bin/false
+          install rxrpc /bin/false
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Unload vulnerable kernel modules if they are currently loaded
+      ansible.builtin.command: rmmod {{ item }}
+      loop:
+        - esp4
+        - esp6
+        - rxrpc
+      ignore_errors: yes 
+
+    - name: Clear filesystem caches to mitigate the dirty frag vulnerability
+      ansible.builtin.shell: sync; echo 3 > /proc/sys/vm/drop_caches
